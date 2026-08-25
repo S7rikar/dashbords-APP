@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-Powered Excel Dashboard Generator</title>
+  <meta name="description" content="Turn raw spreadsheets into live, interactive dashboards automatically with AI chart selection and real-time refresh.">
+
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+  
+  <!-- Custom Stylesheets -->
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/styles.css">
+
+  <!-- Libraries: jQuery, DataTables, Apache ECharts, html2pdf -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+  <!-- Ambient Glow Effects -->
+  <div class="ambient-glow glow-top-left"></div>
+  <div class="ambient-glow glow-bottom-right"></div>
+
+  <!-- Header Navigation -->
+  <header class="navbar">
+    <div class="brand-container">
+      <div class="brand-logo">
+        <i class="fa-solid fa-chart-pie"></i>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h1 class="brand-title">DashboardAI</h1>
+          <span class="brand-badge">Engine v1.0</span>
+        </div>
+        <div style="font-size: 0.72rem; color: var(--text-muted);">AI Excel & CSV Interactive Visualizer</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-primary" id="btn-open-upload">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Spreadsheet
+      </button>
+
+      <button class="btn btn-secondary" id="btn-refresh" title="Reload active dataset and rebuild charts">
+        <i class="fa-solid fa-rotate-right"></i> Live Refresh
+      </button>
+
+      <button class="btn btn-outline" id="btn-export-pdf" title="Export entire dashboard to PDF">
+        <i class="fa-solid fa-file-pdf"></i> Export PDF
+      </button>
+
+      <button class="btn btn-outline" id="btn-export-csv" title="Download active dataset CSV">
+        <i class="fa-solid fa-download"></i> CSV
+      </button>
+
+      <button class="theme-toggle" id="btn-theme-toggle" title="Toggle Light/Dark Theme">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="main-container" id="dashboard-export-target">
+
+    <!-- Active File Summary Bar -->
+    <div class="file-bar">
+      <div class="file-info">
+        <div class="file-icon">
+          <i class="fa-solid fa-file-excel"></i>
+        </div>
+        <div class="file-details">
+          <h2>
+            <span id="active-filename">sales_performance.csv</span>
+            <span class="file-meta-tag" id="file-row-col-meta">(24 rows, 10 cols)</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="sheet-selector-group" id="sheet-selector-container">
+        <label for="sheet-select"><i class="fa-solid fa-layer-group"></i> Sheet:</label>
+        <select id="sheet-select" class="select-input">
+          <option value="Sheet1">Sheet1</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Quick Sample Datasets Bar -->
+    <div class="sample-bar">
+      <div class="sample-title">
+        <i class="fa-solid fa-bolt"></i> Quick Test Drives:
+      </div>
+      <div class="sample-chips">
+        <button class="sample-chip active" data-sample="sales">
+          <i class="fa-solid fa-chart-line"></i> Sales Performance
+        </button>
+        <button class="sample-chip" data-sample="hr">
+          <i class="fa-solid fa-users"></i> HR & Employee Metrics
+        </button>
+        <button class="sample-chip" data-sample="tech">
+          <i class="fa-solid fa-server"></i> Server Telemetry
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Filters Bar -->
+    <section class="filter-card">
+      <div class="filter-header">
+        <div class="filter-title">
+          <i class="fa-solid fa-filter" style="color: var(--accent-primary);"></i> Dynamic Filters & Controls
+        </div>
+        <button class="btn btn-outline" id="btn-reset-filters" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
+          <i class="fa-solid fa-arrow-rotate-left"></i> Reset Filters
+        </button>
+      </div>
+
+      <div class="filter-grid" id="filter-grid-container">
+        <!-- Dynamic filters populated via JS -->
+      </div>
+    </section>
+
+    <!-- KPI Summary Grid -->
+    <section class="kpi-grid" id="kpi-cards-container">
+      <!-- Dynamic KPI cards populated via JS -->
+    </section>
+
+    <!-- Interactive Visualizations Grid -->
+    <section class="charts-grid" id="charts-grid-container">
+      <!-- Dynamic ECharts containers populated via JS -->
+    </section>
+
+    <!-- Data Table Section -->
+    <section class="table-card">
+      <div class="table-header">
+        <div class="table-title-group">
+          <h3><i class="fa-solid fa-table" style="color: var(--accent-cyan);"></i> Dataset Explorer</h3>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">
+            Sortable, searchable grid view of processed data rows
+          </p>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table id="main-data-table" class="dataTable display">
+          <thead>
+            <tr id="table-header-row"></tr>
+          </thead>
+          <tbody id="table-body-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- File Upload Modal -->
+  <div class="modal-backdrop" id="upload-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-cloud-arrow-up" style="color: var(--accent-primary);"></i> Upload Spreadsheet
+        </h3>
+        <button class="modal-close" id="btn-close-upload"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div id="upload-dropzone" class="dropzone">
+        <div class="dropzone-icon">
+          <i class="fa-solid fa-file-csv"></i>
+        </div>
+        <div class="dropzone-text">Drag & drop your .xlsx or .csv file here</div>
+        <div class="dropzone-subtext">or click to browse from computer (Max 50MB)</div>
+        <input type="file" id="file-input" accept=".xlsx,.csv,.xls" style="display: none;">
+      </div>
+
+      <div class="loading-overlay" id="upload-loading">
+        <div class="spinner"></div>
+        <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary);" id="loading-status-text">
+          Analyzing dataset & generating AI visualizations...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic Scripts -->
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/filters.js"></script>
+  <script src="/static/js/export.js"></script>
+  <script src="/static/js/upload.js"></script>
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+Employee ID,Department,Job Role,Salary,Tenure Years,Performance Rating,Satisfaction Score,Training Hours,Overtime Hours,Status
+EMP001,Engineering,Software Engineer,95000,3.5,4.2,88,40,12,Active
+EMP002,Sales,Account Executive,78000,2.1,3.8,75,25,20,Active
+EMP003,Marketing,Growth Specialist,72000,4.0,4.5,92,30,8,Active
+EMP004,Engineering,DevOps Lead,125000,5.2,4.8,95,50,15,Active
+EMP005,HR,Talent Specialist,65000,1.5,3.5,70,20,5,Active
+EMP006,Sales,Sales Director,140000,6.8,4.6,89,35,25,Active
+EMP007,Engineering,Frontend Engineer,88000,2.8,4.0,84,45,10,Active
+EMP008,Finance,Financial Analyst,82000,3.1,3.9,78,30,18,Active
+EMP009,Product,Product Manager,110000,4.5,4.4,90,40,12,Active
+EMP010,Marketing,Content Strategist,68000,1.8,3.7,72,24,6,Active
+EMP011,Engineering,Data Scientist,105000,3.9,4.7,91,60,14,Active
+EMP012,Sales,Regional Representative,70000,1.2,3.2,65,18,22,Resigned
+EMP013,Finance,Senior Accountant,90000,5.0,4.1,83,28,15,Active
+EMP014,Product,UX Designer,85000,2.5,4.3,87,36,8,Active
+EMP015,Engineering,Backend Developer,98000,4.1,4.5,89,48,16,Active
