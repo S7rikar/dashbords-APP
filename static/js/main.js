@@ -12,8 +12,8 @@ const AppStore = {
     UploadEngine.init();
     this.attachGlobalEvents();
     
-    // Load default sales performance sample on start
-    this.loadSample('sales');
+    // Load default RP Emp Reference sample on start
+    this.loadSample('rp');
   },
 
   attachGlobalEvents() {
@@ -73,26 +73,44 @@ const AppStore = {
 
     // 1. Update File Header Info
     $('#active-filename').text(payload.file_name);
-    $('#file-row-col-meta').text(`(${payload.summary.total_rows} rows, ${payload.summary.total_cols} cols)`);
+    if (payload.is_db_dashboard) {
+      $('#file-row-col-meta').text(`(${payload.summary_kpis.headcount} employees, ${payload.summary_kpis.total_records} record-months)`);
+    } else if (payload.summary) {
+      $('#file-row-col-meta').text(`(${payload.summary.total_rows} rows, ${payload.summary.total_cols} cols)`);
+    }
 
     // 2. Populate Sheet Selector Dropdown
     const sheetSelect = $('#sheet-select');
     sheetSelect.empty();
-    payload.available_sheets.forEach(sheet => {
-      sheetSelect.append(`<option value="${sheet}" ${sheet === payload.selected_sheet ? 'selected' : ''}>${sheet}</option>`);
-    });
+    if (payload.available_sheets && payload.available_sheets.length > 0) {
+      payload.available_sheets.forEach(sheet => {
+        sheetSelect.append(`<option value="${sheet}" ${sheet === payload.selected_sheet ? 'selected' : ''}>${sheet}</option>`);
+      });
 
-    if (payload.available_sheets.length > 1) {
-      $('#sheet-selector-container').show();
+      if (payload.available_sheets.length > 1) {
+        $('#sheet-selector-container').show();
+      } else {
+        $('#sheet-selector-container').hide();
+      }
     } else {
       $('#sheet-selector-container').hide();
     }
 
-    // 3. Render KPIs
-    this.renderKPIs(payload.kpis);
 
-    // 4. Render Filters
-    FiltersEngine.renderFilters(payload.filters);
+    // 3. Check if DB dataset or Generic dataset
+    if (payload.is_db_dashboard) {
+      $('#generic-filter-card').hide();
+      $('#db-panel-container').show();
+      this.renderDBControls(payload);
+    } else {
+      $('#db-panel-container').hide();
+      $('#generic-filter-card').show();
+      // Render Generic Filters
+      FiltersEngine.renderFilters(payload.filters);
+    }
+
+    // 4. Render KPIs
+    this.renderKPIs(payload.kpis);
 
     // 5. Render Charts
     const initialCharts = this.recalculateCharts(this.globalFilteredRecords);
@@ -102,7 +120,207 @@ const AppStore = {
     this.renderDataTable(payload.table);
   },
 
+  renderDBControls(payload) {
+    if (!payload.filters || !payload.targets) return;
+
+    const filters = payload.filters;
+    const targets = payload.targets;
+
+    // Handle DB_REF_ONLY mode notice banner and disabled controls
+    const noticeBanner = $('#db-notice-banner');
+    if (payload.is_ref_only && payload.notice_banner) {
+      noticeBanner.show();
+      $('#db-notice-title').text(payload.notice_banner.title);
+      $('#db-notice-message').text(payload.notice_banner.message);
+
+      // Disable Productivity target inputs & Weight slider
+      $('.db-prod-card').addClass('db-group-disabled');
+      $('.db-weight-card').addClass('db-group-disabled');
+      $('.db-prod-input').prop('disabled', true);
+      $('#db-weight-slider').prop('disabled', true);
+    } else {
+      noticeBanner.hide();
+      $('.db-prod-card').removeClass('db-group-disabled');
+      $('.db-weight-card').removeClass('db-group-disabled');
+      $('.db-prod-input').prop('disabled', false);
+      $('#db-weight-slider').prop('disabled', false);
+    }
+
+    // 1. Render LOB chips
+    const lobBox = $('#db-lob-chips');
+    lobBox.empty();
+    filters.lobs.all.forEach(lob => {
+      const isActive = filters.lobs.selected.includes(lob);
+      lobBox.append(`<span class="db-chip ${isActive ? 'active' : ''}" data-lob="${lob}">${lob}</span>`);
+    });
+
+    // 2. Render Site chips
+    const siteBox = $('#db-site-chips');
+    siteBox.empty();
+    filters.sites.all.forEach(site => {
+      const isActive = filters.sites.selected.includes(site);
+      siteBox.append(`<span class="db-chip ${isActive ? 'active' : ''}" data-site="${site}">${site}</span>`);
+    });
+
+    // 3. Render Tenure chips
+    const tenureBox = $('#db-tenure-chips');
+    tenureBox.empty();
+    filters.tenures.all.forEach(tenure => {
+      const isActive = filters.tenures.selected.includes(tenure);
+      tenureBox.append(`<span class="db-chip ${isActive ? 'active' : ''}" data-tenure="${tenure}">${tenure}</span>`);
+    });
+
+    // 4. Populate Productivity Target Inputs
+    const pt = targets.productivity;
+    if (!payload.is_ref_only) {
+      $('#db-prod-b2').val(pt.band_2_min);
+      $('#db-prod-b3').val(pt.band_3_min);
+      $('#db-prod-b4').val(pt.band_4_min);
+      $('#db-prod-b5').val(pt.band_5_min);
+    } else {
+      $('#db-prod-b2, #db-prod-b3, #db-prod-b4, #db-prod-b5').val('N/A');
+    }
+
+    // 5. Populate QA Target Inputs
+    const qt = targets.qa;
+    $('#db-qa-b2').val(qt.band_2_min);
+    $('#db-qa-b3').val(qt.band_3_min);
+    $('#db-qa-b4').val(qt.band_4_min);
+    $('#db-qa-b5').val(qt.band_5_min);
+
+    // 6. Weight Slider
+    const prodWeight = payload.weights ? payload.weights.productivity_pct : 65;
+    const qaWeight = 100 - prodWeight;
+    $('#db-weight-slider').val(prodWeight);
+    if (!payload.is_ref_only) {
+      $('#db-weight-label').text(`${Math.round(prodWeight)}% Prod / ${Math.round(qaWeight)}% QA`);
+    } else {
+      $('#db-weight-label').text('100% QA (Ref Only)');
+    }
+
+    // Attach DB event listeners
+    this.attachDBListeners();
+  },
+
+
+  attachDBListeners() {
+    // Chip toggle listeners
+    $('.db-chip').off('click').on('click', function() {
+      $(this).toggleClass('active');
+      AppStore.triggerDBRecalculate();
+    });
+
+    // Target input change listeners
+    $('.db-target-input').off('change').on('change', () => {
+      AppStore.triggerDBRecalculate();
+    });
+
+    // Weight slider listener
+    $('#db-weight-slider').off('input change').on('input change', function() {
+      const pw = parseFloat($(this).val());
+      const qw = 100 - pw;
+      $('#db-weight-label').text(`${Math.round(pw)}% Prod / ${Math.round(qw)}% QA`);
+      AppStore.triggerDBRecalculate();
+    });
+
+    // Reset button
+    $('#btn-db-reset').off('click').on('click', () => {
+      $('.db-chip').addClass('active');
+      AppStore.triggerDBRecalculate(true);
+    });
+  },
+
+  triggerDBRecalculate(isReset = false) {
+    if (!this.activePayload || !this.activePayload.is_db_dashboard) return;
+
+    // Collect selected LOBs
+    const selectedLobs = [];
+    $('#db-lob-chips .db-chip.active').each(function() {
+      selectedLobs.push($(this).data('lob'));
+    });
+
+    // Collect selected Sites
+    const selectedSites = [];
+    $('#db-site-chips .db-chip.active').each(function() {
+      selectedSites.push($(this).data('site'));
+    });
+
+    // Collect selected Tenures
+    const selectedTenures = [];
+    $('#db-tenure-chips .db-chip.active').each(function() {
+      selectedTenures.push($(this).data('tenure'));
+    });
+
+    // Productivity target overrides (if reset is false)
+    let prodOverrides = null;
+    if (!isReset) {
+      prodOverrides = {
+        band_2_min: parseFloat($('#db-prod-b2').val()),
+        band_3_min: parseFloat($('#db-prod-b3').val()),
+        band_4_min: parseFloat($('#db-prod-b4').val()),
+        band_5_min: parseFloat($('#db-prod-b5').val())
+      };
+    }
+
+    // QA target overrides
+    let qaOverrides = null;
+    if (!isReset) {
+      qaOverrides = {
+        band_2_min: parseFloat($('#db-qa-b2').val()),
+        band_3_min: parseFloat($('#db-qa-b3').val()),
+        band_4_min: parseFloat($('#db-qa-b4').val()),
+        band_5_min: parseFloat($('#db-qa-b5').val())
+      };
+    }
+
+    const prodWeight = isReset ? 65.0 : parseFloat($('#db-weight-slider').val());
+    const qaWeight = 100.0 - prodWeight;
+
+    const requestPayload = {
+      selected_lobs: selectedLobs,
+      selected_sites: selectedSites,
+      selected_tenures: selectedTenures,
+      prod_target_overrides: prodOverrides,
+      qa_target_overrides: qaOverrides,
+      prod_weight: prodWeight,
+      qa_weight: qaWeight
+    };
+
+    $.ajax({
+      url: '/api/db/recalculate',
+      type: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify(requestPayload),
+      success: (payload) => {
+        if (payload.status === 'success') {
+          this.activePayload = payload;
+          this.globalFilteredRecords = payload.table ? payload.table.records : [];
+          
+          // Update KPIs, Charts, Table
+          this.renderKPIs(payload.kpis);
+          
+          // Update target input values with newly resolved targets if reset or changed
+          const pt = payload.targets.productivity;
+          $('#db-prod-b2').val(pt.band_2_min);
+          $('#db-prod-b3').val(pt.band_3_min);
+          $('#db-prod-b4').val(pt.band_4_min);
+          $('#db-prod-b5').val(pt.band_5_min);
+
+          const qt = payload.targets.qa;
+          $('#db-qa-b2').val(qt.band_2_min);
+          $('#db-qa-b3').val(qt.band_3_min);
+          $('#db-qa-b4').val(qt.band_4_min);
+          $('#db-qa-b5').val(qt.band_5_min);
+
+          ChartsEngine.renderCharts(payload.charts);
+          this.renderDataTable(payload.table);
+        }
+      }
+    });
+  },
+
   onFiltersApplied(filteredRecords) {
+
     if (!this.activePayload) return;
     this.globalFilteredRecords = filteredRecords;
 
@@ -183,9 +401,14 @@ const AppStore = {
   },
 
   recalculateSingleChart(chart, records) {
+    if (this.activePayload && this.activePayload.is_db_dashboard) {
+      return JSON.parse(JSON.stringify(chart));
+    }
+
     const updatedChart = JSON.parse(JSON.stringify(chart));
     const state = this.getChartFilterState(chart.id, chart);
     const classifications = (this.activePayload && this.activePayload.classifications) ? this.activePayload.classifications : {};
+
 
     // 1. Apply Local Chart Filters on top of Global Records
     let chartRecords = records;

@@ -238,99 +238,27 @@ def test_two_level_filtering_architecture():
 
     print("[SUCCESS] Two-level filter architecture and local state independence verified!")
 
-def test_pie_chart_generation_and_cardinality():
+def test_attached_image_charts_generation():
     """
-    Validates Pie/Donut chart generation requirements:
-    1. Small dataset + categorical column + numeric metric -> Pie generated.
-    2. 800+ rows + 4 categorical regions + Units Sold -> Pie generated.
-    3. 5,000+ rows + 4 regions + Units Sold -> Pie generated.
-    4. 800+ rows + high-cardinality Customer ID -> Pie NOT generated for Customer ID.
-    5. 800+ rows + Region + Revenue -> Pie generated.
-    6. 800+ rows + Region + Unit Price -> Pie generated using AVERAGE Unit Price.
-    7. Global filter applied -> Pie/Donut percentages recalculate correctly.
-    8. Pie chart local filter applied -> Only Pie chart updates.
-    9. Clear local filter -> Pie chart returns to previous global state.
+    Validates generation of the 3 attached image graphs:
+    1. OPH (moves with OPH targets only)
+    2. Total A Score (Moves with targets and weight)
+    3. EPH Actuals
     """
-    # Test 1: Small dataset + categorical column + numeric metric -> Pie generated
     small_df = pd.DataFrame({
         'Region': ['North', 'South', 'East', 'West'] * 5,
         'Units Sold': [10, 20, 15, 25] * 5
     })
     analysis_small = DataAnalyzer.analyze(small_df)
     charts_small = ChartSelector.select_charts(small_df, analysis_small)
-    pie_small = next((c for c in charts_small if c['type'] == 'pie'), None)
-    assert pie_small is not None
-    assert pie_small['group_col'] == 'Region'
-
-    # Test 2: 800+ rows + 4 categorical regions + Units Sold -> Pie generated
-    df_800 = pd.DataFrame({
-        'Region': ['North', 'South', 'East', 'West'] * 200,
-        'Units Sold': np.random.randint(1, 100, 800),
-        'Product Category': ['Tech', 'Office', 'Furniture', 'Tech'] * 200
-    })
-    analysis_800 = DataAnalyzer.analyze(df_800)
-    charts_800 = ChartSelector.select_charts(df_800, analysis_800)
-    pie_800 = next((c for c in charts_800 if c['type'] == 'pie'), None)
-    assert pie_800 is not None
-    assert pie_800['group_col'] in ['Region', 'Product Category']
-
-    # Test 3: 5,000+ rows + 4 regions + Units Sold -> Pie generated
-    df_5000 = pd.DataFrame({
-        'Region': ['North', 'South', 'East', 'West'] * 1250,
-        'Units Sold': np.random.randint(1, 100, 5000)
-    })
-    analysis_5000 = DataAnalyzer.analyze(df_5000)
-    charts_5000 = ChartSelector.select_charts(df_5000, analysis_5000)
-    pie_5000 = next((c for c in charts_5000 if c['type'] == 'pie'), None)
-    assert pie_5000 is not None
-    assert pie_5000['group_col'] == 'Region'
-
-    # Test 4: 800+ rows + high-cardinality Customer ID -> Pie NOT generated for Customer ID
-    df_high_card = pd.DataFrame({
-        'Customer ID': [f"CUST_{i}" for i in range(800)],
-        'Units Sold': np.random.randint(1, 100, 800)
-    })
-    analysis_hc = DataAnalyzer.analyze(df_high_card)
-    charts_hc = ChartSelector.select_charts(df_high_card, analysis_hc)
-    pie_hc = next((c for c in charts_hc if c['type'] == 'pie'), None)
-    assert pie_hc is None or pie_hc['group_col'] != 'Customer ID'
-
-    # Test 5: 800+ rows + Region + Revenue -> Pie generated
-    df_rev = pd.DataFrame({
-        'Region': ['North', 'South', 'East', 'West'] * 200,
-        'Revenue': np.random.uniform(100.0, 5000.0, 800)
-    })
-    analysis_rev = DataAnalyzer.analyze(df_rev)
-    charts_rev = ChartSelector.select_charts(df_rev, analysis_rev)
-    pie_rev = next((c for c in charts_rev if c['type'] == 'pie'), None)
-    assert pie_rev is not None
-    assert pie_rev['agg_type'] == 'SUM'
-    assert 'Total Revenue' in pie_rev['title']
-
-    # Test 6: 800+ rows + Region + Unit Price -> Pie generated using AVERAGE Unit Price
-    df_price = pd.DataFrame({
-        'Region': ['North', 'South', 'East', 'West'] * 200,
-        'Unit Price': np.random.uniform(10.0, 50.0, 800)
-    })
-    analysis_price = DataAnalyzer.analyze(df_price)
-    charts_price = ChartSelector.select_charts(df_price, analysis_price)
-    pie_price = next((c for c in charts_price if c['type'] == 'pie'), None)
-    assert pie_price is not None
-    assert pie_price['agg_type'] == 'AVERAGE'
-    assert 'Average Unit Price' in pie_price['title']
-
-    # Test 7: Global filter applied -> Pie/Donut percentages recalculate correctly
-    sales_df = FileParser.parse_file(SALES_FILE)
-    north_sales = sales_df[sales_df['Region'] == 'North']
-    grouped_full = AggregationEngine.aggregate_group(sales_df, 'Product Category', 'Revenue', 'SUM')
-    grouped_north = AggregationEngine.aggregate_group(north_sales, 'Product Category', 'Revenue', 'SUM')
-    assert len(grouped_north) <= len(grouped_full)
-
-    # Test 8 & 9: Local filter interaction
-    corporate_north = north_sales[north_sales['Customer Segment'] == 'Corporate']
-    assert len(corporate_north) <= len(north_sales)
-
-    print("[SUCCESS] All 9 Pie/Donut chart generation & cardinality tests passed successfully!")
+    assert len(charts_small) == 3
+    assert charts_small[0]['id'] == 'chart_prod_distribution'
+    assert charts_small[0]['title'] == 'OPH (moves with OPH targets only)'
+    assert charts_small[1]['id'] == 'chart_composite_bell_curve'
+    assert charts_small[1]['title'] == 'Total A Score (Moves with targets and weight)'
+    assert charts_small[2]['id'] == 'chart_eph_distribution'
+    assert charts_small[2]['title'] == 'EPH Actuals'
+    print("[SUCCESS] Standardized 3 attached image graphs generation verified!")
 
 if __name__ == '__main__':
     test_file_parser()
@@ -345,8 +273,5 @@ if __name__ == '__main__':
     test_chart_kpi_consistency()
     test_filter_reset()
     test_two_level_filtering_architecture()
-    test_pie_chart_generation_and_cardinality()
+    test_attached_image_charts_generation()
     print("[SUCCESS] All service and aggregation accuracy tests passed successfully!")
-
-
-

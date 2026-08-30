@@ -97,20 +97,124 @@
         <i class="fa-solid fa-bolt"></i> Quick Test Drives:
       </div>
       <div class="sample-chips">
-        <button class="sample-chip active" data-sample="sales">
-          <i class="fa-solid fa-chart-line"></i> Sales Performance
-        </button>
-        <button class="sample-chip" data-sample="hr">
-          <i class="fa-solid fa-users"></i> HR & Employee Metrics
-        </button>
-        <button class="sample-chip" data-sample="tech">
-          <i class="fa-solid fa-server"></i> Server Telemetry
+        <button class="sample-chip active" data-sample="rp">
+          <i class="fa-solid fa-id-card"></i> RP Emp Reference
         </button>
       </div>
     </div>
 
-    <!-- Interactive Filters Bar -->
-    <section class="filter-card">
+
+
+    <!-- Specialized DB Performance Controls (shown when DB dataset detected) -->
+    <section class="db-panel" id="db-panel-container" style="display: none;">
+      <!-- Informative DB Reference Mode Notice Banner -->
+      <div id="db-notice-banner" class="db-notice-banner" style="display: none;">
+        <div class="db-notice-header">
+          <i class="fa-solid fa-circle-info"></i>
+          <span id="db-notice-title">Employee Reference Dataset Loaded (DB_REF_ONLY Mode)</span>
+        </div>
+        <div id="db-notice-message" class="db-notice-body"></div>
+      </div>
+
+      <div class="db-panel-header">
+        <div class="db-panel-title">
+          <i class="fa-solid fa-sliders" style="color: var(--accent-primary);"></i> DB Performance Controls & Calibration
+        </div>
+        <button class="btn btn-outline" id="btn-db-reset" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
+          <i class="fa-solid fa-arrow-rotate-left"></i> Reset DB Filters & Targets
+        </button>
+      </div>
+
+      <!-- Clickable Multi-Select Filter Buttons -->
+      <div class="db-filter-group">
+        <div class="db-filter-label"><i class="fa-solid fa-sitemap"></i> Line of Business (LOB):</div>
+        <div class="db-chips-container" id="db-lob-chips"></div>
+      </div>
+
+      <div class="db-filter-group">
+        <div class="db-filter-label"><i class="fa-solid fa-location-dot"></i> Site (Location):</div>
+        <div class="db-chips-container" id="db-site-chips"></div>
+      </div>
+
+      <div class="db-filter-group">
+        <div class="db-filter-label"><i class="fa-solid fa-clock-rotate-left"></i> Tenure Band:</div>
+        <div class="db-chips-container" id="db-tenure-chips"></div>
+      </div>
+
+      <!-- Editable Target Inputs & Weight Slider -->
+      <div class="db-targets-grid">
+        <!-- Productivity Target Inputs Card -->
+        <div class="db-target-card">
+          <h4>
+            <span><i class="fa-solid fa-bullseye" style="color: var(--accent-cyan);"></i> Productivity Target Inputs (OPH Min)</span>
+          </h4>
+          <div class="db-input-group">
+            <div class="db-input-field">
+              <label>Band 2 Min</label>
+              <input type="number" step="0.01" id="db-prod-b2" class="db-target-input" value="8.0">
+            </div>
+            <div class="db-input-field">
+              <label>Band 3 Min</label>
+              <input type="number" step="0.01" id="db-prod-b3" class="db-target-input" value="10.0">
+            </div>
+            <div class="db-input-field">
+              <label>Band 4 Min</label>
+              <input type="number" step="0.01" id="db-prod-b4" class="db-target-input" value="15.0">
+            </div>
+            <div class="db-input-field">
+              <label>Band 5 Min</label>
+              <input type="number" step="0.01" id="db-prod-b5" class="db-target-input" value="18.0">
+            </div>
+          </div>
+        </div>
+
+        <!-- QA Target Inputs Card -->
+        <div class="db-target-card">
+          <h4>
+            <span><i class="fa-solid fa-check-double" style="color: var(--accent-emerald);"></i> QA Target Inputs (Company-wide %)</span>
+          </h4>
+          <div class="db-input-group">
+            <div class="db-input-field">
+              <label>Band 2 Min %</label>
+              <input type="number" step="1" id="db-qa-b2" class="db-target-input" value="80">
+            </div>
+            <div class="db-input-field">
+              <label>Band 3 Min %</label>
+              <input type="number" step="1" id="db-qa-b3" class="db-target-input" value="90">
+            </div>
+            <div class="db-input-field">
+              <label>Band 4 Min %</label>
+              <input type="number" step="1" id="db-qa-b4" class="db-target-input" value="95">
+            </div>
+            <div class="db-input-field">
+              <label>Band 5 Min %</label>
+              <input type="number" step="1" id="db-qa-b5" class="db-target-input" value="98">
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Slider Card -->
+        <div class="db-weight-slider-box">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">
+              <i class="fa-solid fa-weight-scale" style="color: var(--accent-amber);"></i> Composite Score Weight Ratio
+            </span>
+            <span id="db-weight-label" style="font-size: 0.82rem; font-weight: 800; color: var(--accent-primary); font-family: 'JetBrains Mono', monospace;">
+              65% Prod / 35% QA
+            </span>
+          </div>
+          <input type="range" id="db-weight-slider" class="db-slider" min="0" max="100" value="65" step="5">
+          <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-muted);">
+            <span>0% Prod / 100% QA</span>
+            <span>50 / 50</span>
+            <span>100% Prod / 0% QA</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Generic Interactive Filters Bar -->
+    <section class="filter-card" id="generic-filter-card">
       <div class="filter-header">
         <div class="filter-title">
           <i class="fa-solid fa-filter" style="color: var(--accent-primary);"></i> Dynamic Filters & Controls
@@ -125,12 +229,16 @@
       </div>
     </section>
 
+
     <!-- KPI Summary Grid -->
     <section class="kpi-grid" id="kpi-cards-container">
       <!-- Dynamic KPI cards populated via JS -->
     </section>
 
     <!-- Interactive Visualizations Grid -->
+    <div class="charts-header-banner">
+      Live results (updates as you change targets/weight recalculate the file to refresh)
+    </div>
     <section class="charts-grid" id="charts-grid-container">
       <!-- Dynamic ECharts containers populated via JS -->
     </section>

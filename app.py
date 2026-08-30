@@ -24,7 +24,7 @@ CORS(app)
 
 # Store latest active file reference for live refresh
 ACTIVE_FILE_CONTEXT = {
-    'filepath': os.path.join(SAMPLE_FOLDER, 'sales_performance.csv'),
+    'filepath': os.path.join(SAMPLE_FOLDER, 'RP_emp_Sample.xlsx'),
     'sheet_name': 'Sheet1'
 }
 
@@ -108,21 +108,32 @@ def get_sample_data(sample_id):
     sample_map = {
         'sales': 'sales_performance.csv',
         'hr': 'hr_analytics.csv',
-        'tech': 'tech_metrics.csv'
+        'tech': 'tech_metrics.csv',
+        'db': 'Synthetic_Sample_Data.xlsx',
+        'rp': 'RP_emp_Sample.xlsx'
     }
+
     
     filename = sample_map.get(sample_id)
     if not filename:
         return jsonify({'status': 'error', 'message': 'Unknown sample dataset'}), 404
     
     filepath = os.path.join(SAMPLE_FOLDER, filename)
+    if not os.path.exists(filepath):
+        # Check upload folder
+        filepath = os.path.join(UPLOAD_FOLDER, filename)
+
+    if not os.path.exists(filepath):
+        return jsonify({'status': 'error', 'message': 'Sample dataset file not found'}), 404
+
     try:
         payload = DashboardBuilder.build_dashboard(filepath)
         ACTIVE_FILE_CONTEXT['filepath'] = filepath
-        ACTIVE_FILE_CONTEXT['sheet_name'] = payload['selected_sheet']
+        ACTIVE_FILE_CONTEXT['sheet_name'] = payload.get('selected_sheet', 'Sheet1')
         return jsonify(payload)
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
 
 @app.route('/api/refresh', methods=['GET'])
 def refresh_dashboard():
@@ -133,10 +144,37 @@ def refresh_dashboard():
     sheet_name = ACTIVE_FILE_CONTEXT.get('sheet_name')
     
     if not filepath or not os.path.exists(filepath):
-        filepath = os.path.join(SAMPLE_FOLDER, 'sales_performance.csv')
+        filepath = os.path.join(SAMPLE_FOLDER, 'RP_emp_Sample.xlsx')
     
     try:
         payload = DashboardBuilder.build_dashboard(filepath, sheet_name=sheet_name)
+        return jsonify(payload)
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/api/db/recalculate', methods=['POST'])
+def recalculate_db_dashboard():
+    """
+    Recalculates the active DB performance dataset when global filters,
+    target inputs, or weight slider values change.
+    """
+    filepath = ACTIVE_FILE_CONTEXT.get('filepath')
+    if not filepath or not os.path.exists(filepath):
+        return jsonify({'status': 'error', 'message': 'No active dataset available'}), 400
+
+    data = request.get_json() or {}
+
+    try:
+        payload = DashboardBuilder.build_dashboard(
+            filepath,
+            selected_lobs=data.get('selected_lobs'),
+            selected_sites=data.get('selected_sites'),
+            selected_tenures=data.get('selected_tenures'),
+            prod_target_overrides=data.get('prod_target_overrides'),
+            qa_target_overrides=data.get('qa_target_overrides'),
+            prod_weight=data.get('prod_weight', 65.0),
+            qa_weight=data.get('qa_weight', 35.0)
+        )
         return jsonify(payload)
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)}), 500
@@ -152,5 +190,6 @@ def export_csv():
     return send_file(filepath, as_attachment=True)
 
 if __name__ == '__main__':
-    print("Starting AI-Powered Excel Dashboard Generator backend on http://127.0.0.1:5000")
-    app.run(host='127.0.0.1', port=5000, debug=False)
+    port = int(os.environ.get('PORT', 5000))
+    print(f"Starting AI-Powered Excel Dashboard Generator backend on port {port}")
+    app.run(host='0.0.0.0', port=port, debug=False)
